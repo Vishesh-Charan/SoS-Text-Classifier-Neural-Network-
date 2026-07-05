@@ -77,16 +77,13 @@ for epoch in range(epochs):
         text_indices=torch.tensor([[word2idx.get(word, word2idx["<UNK>"]) for word in tokenizer(sentence)] for sentence in text])
         # Pad the sequences to the same length
         text_indices=nn.utils.rnn.pad_sequence(text_indices, batch_first=True, padding_value=word2idx["<PAD>"])
-        # Move the tensors to the device
         text_indices=text_indices.to(device)
         label=label.to(device)
         # Zero the gradients
         optimizer.zero_grad()
         # Forward pass
         output=model(text_indices)
-        # Compute the loss
         loss_value=loss(output,label)
         # Backward pass
         loss_value.backward()
-        # Update the weights
         optimizer.step()
