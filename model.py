@@ -56,7 +56,7 @@ And The <UNK> token is used to represent words that are not in our vocabulary, w
 class Network(nn.Module):
     def __init__(self, vocab_size, embedding_dim, hidden_dim, output_dim, num_layers=1):
         super().__init__()
-        self.embedding=nn.Embedding(vocab_size, embedding_dim)
+        self.embedding=nn.Embedding(vocab_size, embedding_dim, padding_idx=word2idx["<PAD>"])
         self.gru=nn.GRU(embedding_dim, hidden_dim, num_layers=num_layers, batch_first=True)
         self.fc=nn.Linear(hidden_dim, output_dim)
     def forward(self,x):
@@ -66,6 +66,7 @@ class Network(nn.Module):
         return output
 #Now since we have defined the model, we can create an instance of it and move it to the device.
 model=Network(vocab_size=len(word2idx), embedding_dim=100, hidden_dim=128,num_layers=2, output_dim=6)
+model=model.to(device)
 optimizer=torch.optim.Adam(model.parameters(), lr=lr)
 #Training loops
 for epoch in range(epochs):
@@ -74,7 +75,7 @@ for epoch in range(epochs):
         text=batch["text"]
         label=batch["label"]
         # Convert the text to a tensor of indices
-        text_indices=torch.tensor([[word2idx.get(word, word2idx["<UNK>"]) for word in tokenizer(sentence)] for sentence in text])
+        text_indices=[torch.tensor([word2idx.get(word, word2idx["<UNK>"]) for word in tokenizer(sentence)]) for sentence in text]
         # Pad the sequences to the same length
         text_indices=nn.utils.rnn.pad_sequence(text_indices, batch_first=True, padding_value=word2idx["<PAD>"])
         text_indices=text_indices.to(device)
@@ -87,3 +88,22 @@ for epoch in range(epochs):
         # Backward pass
         loss_value.backward()
         optimizer.step()
+#Testing the model
+model.eval()
+with torch.no_grad():
+    correct=0
+    total=0
+    for batch in test_dataloader:
+        text=batch["text"]
+        label=batch["label"]
+        # Convert the text to a tensor of indices
+        text_indices=[torch.tensor([word2idx.get(word, word2idx["<UNK>"]) for word in tokenizer(sentence)]) for sentence in text]
+        # Pad the sequences to the same length
+        text_indices=nn.utils.rnn.pad_sequence(text_indices, batch_first=True, padding_value=word2idx["<PAD>"])
+        text_indices=text_indices.to(device)
+        label=label.to(device)
+        output=model(text_indices)
+        _,predicted=torch.max(output.data,1)
+        total+=label.size(0)
+        correct+=(predicted==label).sum().item()
+    print(f"Accuracy of the model on the test set: {100*correct/total}%")
