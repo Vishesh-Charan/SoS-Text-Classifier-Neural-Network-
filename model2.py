@@ -10,8 +10,8 @@ from datasets import load_dataset
 device = torch.accelerator.current_accelerator().type if torch.accelerator.is_available() else "cpu"
 print(f"Using {device} device")
 loss=nn.CrossEntropyLoss()
-epochs=5
-lr=1e-2
+epochs=20
+lr=1e-3
 # The Dataset for the Text Classifier 
 dataset = load_dataset("dair-ai/emotion")
 '''
